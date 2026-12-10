@@ -149,6 +149,22 @@ def send_metadata(project_name, visit_id, incomplete_policy='reject', write_back
         def save_receipt():
             update_project(project_name, 'aria_deposition_receipt', json.dumps(receipt))
 
+        def save_record_url():
+            if template:
+                record_url = _record_url(
+                    template, pid=pid, visit_id=visit_id, bucket_id=receipt['bucket_id'],
+                    record_id=receipt['record_id'], field_id=receipt['field_id'])
+                if receipt.get('record_url') != record_url:
+                    receipt['backlinked_dataset_ids'] = []
+                receipt['record_url'] = record_url
+            else:
+                receipt.pop('record_url', None)
+                receipt['backlinked_dataset_ids'] = []
+            save_receipt()
+
+        if receipt.get('field_id'):
+            save_record_url()
+
         logs = None
         if write_back_logs:
             service = 'LOGS'
@@ -201,14 +217,7 @@ def send_metadata(project_name, visit_id, incomplete_policy='reject', write_back
                 field_id = field.id
             receipt['field_id'] = field_id
             save_receipt()
-
-        if template:
-            receipt['record_url'] = _record_url(
-                template, pid=pid, visit_id=visit_id, bucket_id=receipt['bucket_id'],
-                record_id=receipt['record_id'], field_id=receipt['field_id'])
-        else:
-            receipt.pop('record_url', None)
-        save_receipt()
+            save_record_url()
         if write_back_logs:
             service = 'LOGS'
             for dataset in payload['datasets']:
